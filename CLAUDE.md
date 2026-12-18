@@ -45,13 +45,7 @@ moNa2 v2 — ZMK firmware configuration for the moNa2 split keyboard. Uses Seeed
 
 ### キーマップレイヤー
 
-- Layer 0: デフォルト（QWERTY）
-- Layer 1: 数字・括弧
-- Layer 2: 記号・ファンクションキー・マウスボタン
-- Layer 3: ナビゲーション（矢印、仮想デスクトップ切替）。トラックボールがスクロールモードになる
-- Layer 4: Bluetooth管理・bootloader
-- Layer 5 (MOUSE): マウスボタン専用
-- Layer 6 (SCROLL): スクロール専用
+番号と `#define` は `config/mona2.keymap` の先頭、設計ルールは `.claude/rules/layers.md` を参照。
 
 ### COROPIT対応
 

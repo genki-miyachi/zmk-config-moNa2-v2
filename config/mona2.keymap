@@ -7,8 +7,24 @@
 #include <dt-bindings/zmk/pointing.h>
 
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 100
-#define MOUSE 5
-#define SCROLL 6
+
+// レイヤー番号。大きい番号ほど優先されるため、ホームは必ず先頭に並べる
+#define HOME_MAC 0
+#define HOME_IPHONE 1
+#define NUM 2
+#define SYM 3
+#define MEDIA 4
+#define MEDIA_IPHONE 5
+#define BT_TAB 6
+#define MOUSE 7
+#define SCROLL 8
+
+// 接続先(BT_SEL の番号)ごとのホームレイヤー
+#define BT0_HOME HOME_MAC
+#define BT1_HOME HOME_IPHONE
+#define BT2_HOME HOME_MAC
+#define BT3_HOME HOME_MAC
+#define BT4_HOME HOME_MAC
 
 &mt {
     flavor = "balanced";
@@ -23,6 +39,16 @@
 / {
     combos { compatible = "zmk,combos"; };
 
+    // iPhone ホームで MEDIA を開いている間、MEDIA_IPHONE を上に重ねる
+    conditional_layers {
+        compatible = "zmk,conditional-layers";
+
+        media_iphone {
+            if-layers = <HOME_IPHONE MEDIA>;
+            then-layer = <MEDIA_IPHONE>;
+        };
+    };
+
     macros {
         pw_button: pw_button {
             compatible = "zmk,behavior-macro";
@@ -30,9 +56,66 @@
             bindings = <&kp LS(M) &kp A &kp D &kp O &kp M &kp A &kp D &kp O &kp UNDER &kp N0 &kp N3 &kp N1 &kp N3 &kp RET>;
             label = "PW_BUTTON";
         };
+
+        bt_home_0: bt_home_0 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 0 &to BT0_HOME>;
+        };
+
+        bt_home_1: bt_home_1 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 1 &to BT1_HOME>;
+        };
+
+        bt_home_2: bt_home_2 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 2 &to BT2_HOME>;
+        };
+
+        bt_home_3: bt_home_3 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 3 &to BT3_HOME>;
+        };
+
+        bt_home_4: bt_home_4 {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_SEL 4 &to BT4_HOME>;
+        };
     };
 
     behaviors {
+        // iOS に取られる Ctrl+Space / Cmd+Space を、Jump Desktop 越しに届くキーへ置き換える
+        // Ctrl+Space -> Ctrl+; (Mac 側の入力ソース切り替え)
+        // Cmd+Space  -> Option+Space (Jump が Cmd+Space に変換する)
+        spc_iphone: spc_iphone {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&spc_iphone_cmd>, <&kp LC(SEMICOLON)>;
+            mods = <(MOD_LCTL|MOD_RCTL)>;
+        };
+
+        spc_iphone_cmd: spc_iphone_cmd {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp SPACE>, <&kp LA(SPACE)>;
+            mods = <(MOD_LGUI|MOD_RGUI)>;
+        };
+
+        // &lt と同じ設定で、タップ側だけ spc_iphone にしたもの(第2引数は未使用)
+        lt_spc_iphone: lt_spc_iphone {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&mo>, <&spc_iphone>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <300>;
+        };
+
         lt_to_layer_0: lt_to_layer_0 {
             compatible = "zmk,behavior-hold-tap";
             label = "LAYER_TAP_TO_0";
@@ -65,9 +148,20 @@
         default_layer {
             bindings = <
 &kp Q             &kp W           &kp E         &kp R      &kp T                                               &kp Y            &kp U  &kp I      &kp O    &kp P
-&mt LCTRL A       &kp S           &kp D         &kp F      &kp G                                &kp MINUS      &kp H            &kp J  &kp K      &kp L    &lt 4 SEMICOLON
+&mt LCTRL A       &kp S           &kp D         &kp F      &kp G                                &kp MINUS      &kp H            &kp J  &kp K      &kp L    &lt BT_TAB SEMICOLON
 &mt LEFT_SHIFT Z  &kp X           &kp C         &kp V      &kp B                 &trans         &kp SEMICOLON  &kp N            &kp M  &kp COMMA  &kp DOT  &kp SLASH
-&kp LCTRL         &kp LS(LG(N8))  &kp LEFT_ALT  &kp LCTRL  &mt LEFT_COMMAND TAB  &lt 1 SPACE    &lt 2 ENTER    &kp RIGHT_SHIFT                             &kp ESCAPE
+&kp LCTRL         &kp LS(LG(N8))  &kp LEFT_ALT  &kp LCTRL  &mt LEFT_COMMAND TAB  &lt NUM SPACE    &lt SYM ENTER    &kp RIGHT_SHIFT                             &kp ESCAPE
+            >;
+
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>;
+        };
+
+        home_iphone {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &lt_spc_iphone NUM 0  &trans  &trans  &trans
             >;
 
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>;
@@ -78,7 +172,7 @@
 &kp TAB         &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &trans                          &trans             &trans    &trans        &trans     &kp BACKSPACE
 &kp LCTRL       &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &trans                  &trans  &trans             &trans    &kp UP_ARROW  &trans     &trans
 &kp LEFT_SHIFT  &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp NUMBER_0  &trans    &trans  &trans             &kp LEFT  &kp DOWN      &kp RIGHT  &trans
-&trans          &trans        &trans        &kp LCTRL     &kp TAB       &trans    &mo 3   &kp RIGHT_COMMAND                                     &trans
+&trans          &trans        &trans        &kp LCTRL     &kp TAB       &trans    &mo MEDIA   &kp RIGHT_COMMAND                                     &trans
             >;
 
             sensor-bindings = <&scroll_up_down>;
@@ -89,7 +183,7 @@
 &kp EXCLAMATION  &kp AT_SIGN  &kp HASH  &kp DOLLAR  &kp PERCENT                                       &kp CARET       &kp AMPERSAND  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &kp ASTERISK
 &kp LCTRL        &trans       &trans    &trans      &kp INT_YEN                      &trans           &kp MINUS       &kp EQUAL      &kp LEFT_BRACKET      &kp RIGHT_BRACKET      &kp SQT
 &kp LEFT_SHIFT   &trans       &trans    &trans      &kp PERIOD        &trans         &trans           &kp UNDERSCORE  &kp PLUS       &kp LEFT_BRACE        &kp RIGHT_BRACE        &kp GRAVE
-&trans           &trans       &trans    &kp LCTRL   &kp LEFT_COMMAND  &lt 3 SPACE    &kp RIGHT_SHIFT  &trans                                                                      &kp BACKSLASH
+&trans           &trans       &trans    &kp LCTRL   &kp LEFT_COMMAND  &lt MEDIA SPACE    &kp RIGHT_SHIFT  &trans                                                                      &kp BACKSLASH
             >;
 
             sensor-bindings = <&scroll_up_down>;
@@ -106,9 +200,20 @@
             sensor-bindings = <&scroll_up_down>;
         };
 
+        media_iphone {
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LA(SPACE)  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+
+            sensor-bindings = <&scroll_up_down>;
+        };
+
         layer_4 {
             bindings = <
-&trans  &trans  &trans  &trans  &trans                         &bt BT_SEL 0  &bt BT_SEL 1              &bt BT_SEL 2   &bt BT_SEL 3               &bt BT_SEL 4
+&trans  &trans  &trans  &trans  &trans                         &bt_home_0  &bt_home_1              &bt_home_2   &bt_home_3               &bt_home_4
 &trans  &trans  &trans  &trans  &trans            &trans       &trans        &kp LG(LEFT_BRACKET)      &kp LG(T)      &kp LG(RIGHT_BRACKET)      &trans
 &trans  &trans  &trans  &trans  &trans  &trans    &bootloader  &trans        &kp LG(LS(LEFT_BRACKET))  &kp LG(LS(T))  &kp LG(LS(RIGHT_BRACKET))  &bt BT_CLR
 &trans  &trans  &trans  &trans  &trans  &trans    &trans       &trans                                                                            &bt BT_CLR_ALL
@@ -120,7 +225,7 @@
         MOUSE {
             bindings = <
 &trans  &trans  &trans  &trans  &trans                    &trans  &trans    &trans  &trans    &trans
-&trans  &trans  &trans  &trans  &trans            &trans  &trans  &mkp MB1  &mo 6   &mkp MB2  &trans
+&trans  &trans  &trans  &trans  &trans            &trans  &trans  &mkp MB1  &mo SCROLL   &mkp MB2  &trans
 &trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans    &trans  &trans    &trans
 &trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans                              &trans
             >;
